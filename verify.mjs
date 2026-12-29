@@ -2,6 +2,7 @@
 // the document looks like after the click. Requires `npm install` first.
 //
 //   node verify.mjs
+//   node verify.mjs --expect-bug   (exits 0 only while the bug reproduces)
 //
 import { spawn } from 'node:child_process'
 import { chromium } from 'playwright'
@@ -65,7 +66,21 @@ try {
   console.log(
     `\n${broken.length === 0 ? 'PASS: every link navigated' : `FAIL: ${broken.map((result) => result.linkId).join(', ')} did not navigate`}`,
   )
-  process.exitCode = broken.length === 0 ? 0 : 1
+
+  if (process.argv.includes('--expect-bug')) {
+    // CI mode: pass only while issue 11808 reproduces, fail once it is fixed.
+    let stream = results.find((result) => result.linkId === 'link-stream')
+    let string = results.find((result) => result.linkId === 'link-string')
+    let reproduced = stream?.navigated === true && string?.navigated === false
+    console.log(
+      reproduced
+        ? 'REPRODUCED: #link-stream navigated, #link-string did not'
+        : 'NOT REPRODUCED: behavior differs from issue 11808, update this check',
+    )
+    process.exitCode = reproduced ? 0 : 1
+  } else {
+    process.exitCode = broken.length === 0 ? 0 : 1
+  }
 } finally {
   server.kill()
 }
