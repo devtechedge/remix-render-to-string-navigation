@@ -48,6 +48,8 @@ Current output against `@remix-run/ui` 0.9.0:
   "navigated": false }
 ```
 
+CI runs the same script with `--expect-bug`, which exits `0` only while the bug reproduces (the stream link navigates and the string link does not). When `#link-string` starts navigating, the workflow fails so this check can be retired.
+
 Note that `navigated: false` comes with no console output and no `pageerror`. The failure is only
 observable through `navigation.addEventListener('navigateerror', ...)` or the `error` event on the
 runtime returned by `run()`.
